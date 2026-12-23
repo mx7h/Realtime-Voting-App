@@ -57,8 +57,8 @@
   font-weight: 700;
   letter-spacing: 1.5px;
   color: var(--success);
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.25);
+  background: var(--success-tint);
+  border: 1px solid rgba(15, 118, 110, 0.3);
   padding: 4px 12px;
   border-radius: 99px;
   margin-bottom: 16px;
@@ -106,6 +106,7 @@
 .option-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   border-radius: var(--radius-md);
   padding: 18px 20px;
   transition: border-color var(--transition), background var(--transition), transform var(--transition), box-shadow var(--transition);
@@ -135,11 +136,11 @@
 
 .option-card.my-vote {
   border-color: var(--accent);
-  background: rgba(108, 99, 255, 0.06);
+  background: var(--accent-tint);
 }
 
 .option-card.winning {
-  border-color: rgba(34, 197, 94, 0.35);
+  border-color: rgba(15, 118, 110, 0.45);
 }
 
 /* ============================================
@@ -170,7 +171,7 @@
 .option-pct {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--accent-light);
+  color: var(--accent-hover);
   min-width: 42px;
   text-align: right;
   flex-shrink: 0;
@@ -183,7 +184,7 @@
 .progress-bar-track {
   width: 100%;
   height: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--track);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -191,14 +192,13 @@
 .progress-bar-fill {
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  background: var(--accent);
   transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
 }
 
 .progress-bar-fill.winning-bar {
-  background: linear-gradient(90deg, #22c55e, #4ade80);
-  box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+  background: var(--success);
 }
 
 .option-votes {
@@ -224,8 +224,8 @@
   text-align: center;
   font-size: 0.9rem;
   color: var(--success);
-  background: rgba(34, 197, 94, 0.07);
-  border: 1px solid rgba(34, 197, 94, 0.2);
+  background: var(--success-tint);
+  border: 1px solid rgba(15, 118, 110, 0.25);
   padding: 14px 20px;
   border-radius: var(--radius-md);
   font-weight: 500;

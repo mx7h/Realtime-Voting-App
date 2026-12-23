@@ -28,10 +28,7 @@
 }
 
 .home-title .accent {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--accent);
 }
 
 .home-subtitle {
@@ -61,6 +58,7 @@
 .poll-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   border-radius: var(--radius-lg);
   padding: 24px;
   cursor: pointer;
@@ -80,14 +78,14 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  background: var(--accent);
   opacity: 0;
   transition: opacity var(--transition);
 }
 
 .poll-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-hover);
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--border-hover);
   border-color: var(--border-hover);
 }
 
@@ -111,11 +109,11 @@
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 1.5px;
-  color: var(--accent-light);
-  background: rgba(108, 99, 255, 0.15);
+  color: var(--accent-hover);
+  background: var(--accent-tint);
   padding: 3px 10px;
   border-radius: 99px;
-  border: 1px solid rgba(108, 99, 255, 0.3);
+  border: 1px solid rgba(194, 65, 12, 0.25);
 }
 
 .poll-card-date {
@@ -192,7 +190,7 @@
 
 .poll-card:hover .poll-card-arrow {
   transform: translateX(4px);
-  color: var(--accent-light);
+  color: var(--accent);
 }
 
 /* ============================================
