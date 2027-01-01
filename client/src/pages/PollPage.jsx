@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import socket from '../socket';
+import { getVoterId } from '../voter';
 import '../styles/PollPage.css';
 
 function PollPage() {
@@ -12,59 +13,118 @@ function PollPage() {
   const [voted, setVoted] = useState(false);
   const [votedIndex, setVotedIndex] = useState(null);
   const [voting, setVoting] = useState(false);
+  const [voteError, setVoteError] = useState('');
+  const [connected, setConnected] = useState(socket.connected);
 
-  // Check localStorage for prior vote
+  // Check localStorage for prior vote (and reset when the poll changes)
   useEffect(() => {
-    const storedVote = localStorage.getItem(`livepoll_voted_${id}`);
-    if (storedVote !== null) {
-      setVoted(true);
-      setVotedIndex(parseInt(storedVote, 10));
+    setVoted(false);
+    setVotedIndex(null);
+    setVoteError('');
+    try {
+      const storedVote = localStorage.getItem(`livepoll_voted_${id}`);
+      if (storedVote !== null) {
+        setVoted(true);
+        setVotedIndex(parseInt(storedVote, 10));
+      }
+    } catch (err) {
+      // Storage unavailable: the server still blocks repeat votes.
     }
   }, [id]);
 
   // Fetch poll data
   useEffect(() => {
+    const controller = new AbortController();
+    setPoll(null);
+    setError(null);
+    setLoading(true);
+
     const fetchPoll = async () => {
       try {
-        const res = await fetch(`/api/polls/${id}`);
+        const res = await fetch(`/api/polls/${id}`, { signal: controller.signal });
         if (!res.ok) throw new Error('Poll not found');
         const data = await res.json();
-        setPoll(data);
+        // Keep newer live data if a socket update arrived while this request was in flight.
+        setPoll((current) =>
+          current && current._id === data._id && current.totalVotes > data.totalVotes ? current : data
+        );
+        setLoading(false);
       } catch (err) {
+        if (err.name === 'AbortError') return;
         setError(err.message);
-      } finally {
         setLoading(false);
       }
     };
     fetchPoll();
+
+    return () => controller.abort();
   }, [id]);
 
-  // Socket.io: join room and listen for updates
+  // Socket.io: join the room (again after every reconnect) and listen for updates
   useEffect(() => {
-    socket.emit('joinPoll', id);
+    const join = () => {
+      setConnected(true);
+      socket.emit('joinPoll', id);
+    };
+    const onDisconnect = () => setConnected(false);
+    const onUpdate = (updatedPoll) => {
+      if (updatedPoll && updatedPoll._id === id) setPoll(updatedPoll);
+    };
 
-    socket.on('pollUpdated', (updatedPoll) => {
-      setPoll(updatedPoll);
-    });
+    if (socket.connected) join();
+    socket.on('connect', join);
+    socket.on('disconnect', onDisconnect);
+    socket.on('pollUpdated', onUpdate);
 
     return () => {
-      socket.off('pollUpdated');
+      socket.emit('leavePoll', id);
+      socket.off('connect', join);
+      socket.off('disconnect', onDisconnect);
+      socket.off('pollUpdated', onUpdate);
     };
   }, [id]);
 
-  const handleVote = async (optionIndex) => {
+  const rememberVote = (optionIndex) => {
+    setVoted(true);
+    setVotedIndex(optionIndex);
+    try {
+      localStorage.setItem(`livepoll_voted_${id}`, optionIndex);
+    } catch (err) {
+      // The vote is already recorded on the server; remembering it locally is optional.
+    }
+  };
+
+  const handleVote = (optionIndex) => {
     if (voted || voting) return;
 
+    setVoteError('');
     setVoting(true);
-    try {
-      socket.emit('submitVote', { pollId: id, optionIndex });
-      localStorage.setItem(`livepoll_voted_${id}`, optionIndex);
-      setVoted(true);
-      setVotedIndex(optionIndex);
-    } catch (err) {
-      console.error('Vote failed:', err);
-    } finally {
-      setVoting(false);
+    // The vote only counts as recorded once the server confirms it.
+    socket.timeout(8000).emit(
+      'submitVote',
+      { pollId: id, optionIndex, voterId: getVoterId() },
+      (timeoutErr, res) => {
+        setVoting(false);
+        if (timeoutErr || !res) {
+          setVoteError('We could not reach the server. Your vote was not recorded, please try again.');
+        } else if (res.ok) {
+          setPoll(res.poll);
+          rememberVote(optionIndex);
+        } else if (res.status === 409) {
+          // This browser already voted here (for example after clearing local storage).
+          setVoted(true);
+        } else {
+          setVoteError(res.message || 'Your vote could not be recorded. Please try again.');
+        }
+      }
+    );
+  };
+
+  const onOptionKey = (e, index) => {
+    if (voted) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleVote(index);
     }
   };
 
@@ -84,12 +144,12 @@ function PollPage() {
     );
   }
 
-  if (error) {
+  if (error || !poll) {
     return (
       <div className="poll-page-container">
         <div className="error-state">
           <span>⚠️</span>
-          <p>{error}</p>
+          <p>{error || 'Poll not found'}</p>
           <button className="back-btn" onClick={() => navigate('/')}>
             ← Back to Home
           </button>
@@ -106,9 +166,9 @@ function PollPage() {
         </button>
 
         <div className="poll-header">
-          <div className="poll-live-badge">
+          <div className={`poll-live-badge ${connected ? '' : 'offline'}`} role="status">
             <span className="live-dot"></span>
-            LIVE
+            {connected ? 'LIVE' : 'RECONNECTING…'}
           </div>
           <h1 className="poll-question">{poll.question}</h1>
           <p className="poll-total-votes">
@@ -132,8 +192,8 @@ function PollPage() {
                 onClick={() => handleVote(index)}
                 role={!voted ? 'button' : undefined}
                 tabIndex={!voted ? 0 : undefined}
-                onKeyDown={(e) => !voted && e.key === 'Enter' && handleVote(index)}
-                aria-label={`Vote for ${option.text}`}
+                onKeyDown={(e) => onOptionKey(e, index)}
+                aria-disabled={voting || undefined}
               >
                 <div className="option-content">
                   <div className="option-top-row">
@@ -151,6 +211,8 @@ function PollPage() {
                       <div
                         className={`progress-bar-fill ${isWinning ? 'winning-bar' : ''}`}
                         style={{ width: `${pct}%` }}
+                        role="progressbar"
+                        aria-label={option.text}
                         aria-valuenow={pct}
                         aria-valuemin={0}
                         aria-valuemax={100}
@@ -169,6 +231,9 @@ function PollPage() {
           })}
         </div>
 
+        {voteError && (
+          <p className="vote-error" role="alert">{voteError}</p>
+        )}
         {!voted && (
           <p className="vote-prompt">👆 Click an option to cast your vote</p>
         )}

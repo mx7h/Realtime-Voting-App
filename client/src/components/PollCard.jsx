@@ -22,7 +22,12 @@ function PollCard({ poll }) {
       onClick={() => navigate(`/poll/${poll._id}`)}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && navigate(`/poll/${poll._id}`)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          navigate(`/poll/${poll._id}`);
+        }
+      }}
       aria-label={`View poll: ${poll.question}`}
     >
       <div className="poll-card-header">

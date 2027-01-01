@@ -39,10 +39,15 @@
       "name": "Post Vote Cast",
       "request": {
         "method": "POST",
-        "header": [],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n    \"question\":\"Good Name?\",\r\n    \"options\" : [{\"text\":\"yes\"},{\"text\":\"no\"}]\r\n}",
+          "raw": "{\n  \"optionIndex\": 0,\n  \"voterId\": \"any-unique-voter-id-16-to-64-chars\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -50,7 +55,7 @@
           }
         },
         "url": {
-          "raw": "http://localhost:5000/api/polls",
+          "raw": "http://localhost:5000/api/polls/{{pollId}}/vote",
           "protocol": "http",
           "host": [
             "localhost"
@@ -58,7 +63,9 @@
           "port": "5000",
           "path": [
             "api",
-            "polls"
+            "polls",
+            "{{pollId}}",
+            "vote"
           ]
         }
       },
@@ -86,18 +93,11 @@
     },
     {
       "name": "Get 1 Poll",
-      "protocolProfileBehavior": {
-        "disableBodyPruning": true
-      },
       "request": {
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n    \"question\":\"Good Name?\",\r\n    \"options\" : [{\"text\":\"yes\"},{\"text\":\"no\"}]\r\n}"
-        },
         "url": {
-          "raw": "http://localhost:5000/api/polls/6a3db9793c498a3ed3a68c9e",
+          "raw": "http://localhost:5000/api/polls/{{pollId}}",
           "protocol": "http",
           "host": [
             "localhost"
@@ -106,11 +106,17 @@
           "path": [
             "api",
             "polls",
-            "6a3db9793c498a3ed3a68c9e"
+            "{{pollId}}"
           ]
         }
       },
       "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "pollId",
+      "value": ""
     }
   ]
 }

@@ -259,3 +259,25 @@
     font-size: 1.4rem;
   }
 }
+
+.poll-live-badge.offline {
+  color: var(--text-muted);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.poll-live-badge.offline .live-dot {
+  background: var(--text-muted);
+  animation: none;
+}
+
+.vote-error {
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #B91C1C;
+  background: rgba(185, 28, 28, 0.08);
+  border: 1px solid rgba(185, 28, 28, 0.3);
+  padding: 14px 20px;
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+}

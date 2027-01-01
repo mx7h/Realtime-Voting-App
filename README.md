@@ -39,6 +39,11 @@ Create a `.env` file inside the `server` folder with your MongoDB connection str
 
 ```env
 MONGO_URI=mongodb://127.0.0.1:27017/livepoll
+# optional
+PORT=5000
+NODE_ENV=development
+# allow a different front-end origin in development
+CLIENT_ORIGIN=http://localhost:3000
 ```
 
 ### 3. Start the app
@@ -67,5 +72,7 @@ From the root directory:
 
 ## Notes
 
-- The backend serves the production React build when the app is started in production mode.
+- The backend serves the React build (`client/build`) whenever it exists, and always in production mode, so `npm run start:prod` shows the app at http://localhost:5000.
+- Votes are recorded with one atomic update. Each browser gets an anonymous voter id and the server accepts one vote per id per poll. Without accounts this is best-effort protection, so rate limits also apply.
+- For a front end served from another origin, set `REACT_APP_SOCKET_URL` when building the client and `CLIENT_ORIGIN` on the server.
 - Socket.IO is used for live vote updates inside each poll room.
