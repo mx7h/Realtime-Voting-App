@@ -5,10 +5,12 @@ const optionSchema = new mongoose.Schema({
     type: String,
     required: true,
     trim: true,
+    maxlength: 100,
   },
   votes: {
     type: Number,
     default: 0,
+    min: 0,
   },
 });
 
@@ -17,6 +19,7 @@ const pollSchema = new mongoose.Schema({
     type: String,
     required: true,
     trim: true,
+    maxlength: 200,
   },
   options: {
     type: [optionSchema],
@@ -28,6 +31,13 @@ const pollSchema = new mongoose.Schema({
   totalVotes: {
     type: Number,
     default: 0,
+    min: 0,
+  },
+  // Anonymous voter ids that already voted; never sent to clients.
+  voters: {
+    type: [String],
+    default: [],
+    select: false,
   },
   createdAt: {
     type: Date,
